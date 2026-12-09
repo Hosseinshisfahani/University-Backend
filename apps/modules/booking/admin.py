@@ -15,7 +15,6 @@ from .models import (
 
 @admin.register(ServiceType)
 class ServiceTypeAdmin(ModuleAdmin):
-    legacy_model = "sessiontype"
     list_display = (
         "name",
         "institute",
@@ -32,7 +31,6 @@ class ServiceTypeAdmin(ModuleAdmin):
 
 @admin.register(ProviderServiceOffer)
 class ProviderServiceOfferAdmin(ModuleAdmin):
-    legacy_model = "therapistsessionoffer"
     institute_parents = ("provider", "service_type")
     list_display = ("id", "institute", "provider", "service_type", "is_active")
     list_filter = ("is_active",)
@@ -40,7 +38,6 @@ class ProviderServiceOfferAdmin(ModuleAdmin):
 
 @admin.register(ProviderAvailability)
 class ProviderAvailabilityAdmin(ModuleAdmin):
-    legacy_model = "therapistavailability"
     institute_parents = ("provider",)
     list_display = ("provider", "institute", "weekday", "start_time", "end_time", "is_active")
     list_filter = ("is_active",)
@@ -48,14 +45,12 @@ class ProviderAvailabilityAdmin(ModuleAdmin):
 
 @admin.register(AvailabilityException)
 class AvailabilityExceptionAdmin(ModuleAdmin):
-    legacy_model = "availabilityexception"
     institute_parents = ("provider",)
     list_display = ("id", "institute", "provider", "date", "is_day_off")
 
 
 @admin.register(LeaveRequest)
 class LeaveRequestAdmin(ModuleAdmin):
-    legacy_model = "leaverequest"
     institute_parents = ("provider",)
     list_display = ("id", "institute", "provider", "starts_on", "ends_on", "status")
     list_filter = ("status",)
@@ -63,7 +58,6 @@ class LeaveRequestAdmin(ModuleAdmin):
 
 @admin.register(Slot)
 class SlotAdmin(ModuleAdmin):
-    legacy_model = "appointmentslot"
     institute_parents = ("provider", "service_type")
     list_display = ("provider", "institute", "service_type", "starts_at", "ends_at", "status")
     list_filter = ("status",)
@@ -71,7 +65,6 @@ class SlotAdmin(ModuleAdmin):
 
 @admin.register(Appointment)
 class AppointmentAdmin(ModuleAdmin):
-    legacy_model = "appointment"
     institute_parents = ("slot", "provider", "service_type")
     list_display = (
         "id",

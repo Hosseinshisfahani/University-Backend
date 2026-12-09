@@ -11,6 +11,8 @@ from django.contrib import admin
 from django.http import Http404
 from django.urls import include, path, re_path
 from django.views.static import serve
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+
 
 def guarded_media(request, path, document_root=None, **kwargs):
     """Paid files and certificates are downloaded through authenticated actions."""
@@ -23,7 +25,6 @@ def guarded_media(request, path, document_root=None, **kwargs):
     if normalized.startswith("lms/") and "/certificates/" in normalized:
         raise Http404()
     return serve(request, path, document_root=document_root, **kwargs)
-from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 
 api_v1_patterns = [
@@ -65,6 +66,8 @@ urlpatterns = [
     path("django-admin/", admin.site.urls),
     path("api/v1/", include(api_v1_patterns)),
 ]
+
+
 
 if settings.DEBUG:
     urlpatterns += [

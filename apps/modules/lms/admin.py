@@ -34,7 +34,6 @@ class CourseResourceForm(forms.ModelForm):
 
 @admin.register(Course)
 class CourseAdmin(ModuleAdmin):
-    legacy_model = "workshop"
     list_display = ("title", "institute", "slug", "capacity", "price", "is_published")
     list_filter = ("is_published",)
     prepopulated_fields = {"slug": ("title",)}
@@ -43,7 +42,6 @@ class CourseAdmin(ModuleAdmin):
 
 @admin.register(Enrollment)
 class EnrollmentAdmin(ModuleAdmin):
-    legacy_model = "workshopenrollment"
     institute_parents = ("workshop",)
     list_display = ("id", "institute", "workshop", "user", "status", "enrolled_at")
     list_filter = ("status",)
@@ -51,14 +49,12 @@ class EnrollmentAdmin(ModuleAdmin):
 
 @admin.register(CourseSession)
 class CourseSessionAdmin(ModuleAdmin):
-    legacy_model = "workshopsession"
     institute_parents = ("workshop",)
     list_display = ("title", "institute", "workshop", "sort_order", "starts_at")
 
 
 @admin.register(CourseResource)
 class CourseResourceAdmin(ModuleAdmin):
-    legacy_model = "workshopresource"
     form = CourseResourceForm
     list_display = ("title", "institute", "workshop", "kind", "sort_order")
     list_filter = ("kind",)
@@ -66,14 +62,12 @@ class CourseResourceAdmin(ModuleAdmin):
 
 @admin.register(SessionProgress)
 class SessionProgressAdmin(ModuleAdmin):
-    legacy_model = "workshopsessionprogress"
     institute_path = "enrollment__institute"
     list_display = ("id", "enrollment", "session", "completed_at")
 
 
 @admin.register(Certificate)
 class CertificateAdmin(ModuleAdmin):
-    legacy_model = "workshopcertificate"
     institute_path = "enrollment__institute"
     list_display = ("certificate_code", "enrollment", "issued_at")
     search_fields = ("certificate_code",)

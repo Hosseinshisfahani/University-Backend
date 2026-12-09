@@ -1,12 +1,7 @@
-import importlib
-
-from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from apps.institutes.psy_institute.legacy import allow_legacy_table_writes
-from apps.institutes.psy_institute.models import BlogPost
 from apps.modules.content.models import Post
 from apps.kernel.tenancy.models import Institute
 from apps.kernel.tenancy.services import grant_roles
@@ -91,24 +86,3 @@ class ContentIsolationTests(TestCase):
         self.assertEqual(scoped.status_code, 200)
         self.assertEqual(legacy.status_code, 200)
         self.assertEqual(scoped.json(), legacy.json())
-
-
-class ContentCopyMigrationTests(TestCase):
-    def test_copy_keeps_the_primary_key_and_the_existing_file_name(self):
-        migration = importlib.import_module(
-            "apps.modules.content.migrations.0002_copy_psy_content"
-        )
-
-        with allow_legacy_table_writes():
-            old = BlogPost.objects.create(
-                title="قدیم",
-                slug="legacy-copy",
-                body="متن",
-                cover_image="psy/blog/kept.jpg",
-            )
-        migration._copy(apps, None)
-        copied = Post.objects.get(pk=old.pk)
-        self.assertEqual(copied.institute.slug, "psy")
-        self.assertEqual(copied.slug, "legacy-copy")
-        self.assertEqual(copied.cover_image.name, "psy/blog/kept.jpg")
-        self.assertEqual(copied.created_at, old.created_at)

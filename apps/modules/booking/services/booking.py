@@ -39,14 +39,17 @@ def _release_expired_hold(slot: Slot, now) -> Slot:
     return slot
 
 
+
 @transaction.atomic
 def book_slot(*, customer, slot_id: int, service_type_id: int) -> Appointment:
+    # 1- Lock and verify slot
     slot = Slot.objects.select_for_update().select_related("provider").get(pk=slot_id)
     now = timezone.now()
     slot = _release_expired_hold(slot, now)
     if slot.status != Slot.Status.OPEN or Appointment.objects.filter(slot=slot).exists():
         raise BookingError("Slot is not available.")
 
+    # 2- Validate service rules
     service_type = ServiceType.objects.filter(pk=service_type_id, is_active=True).first()
     if service_type is None:
         raise BookingError("Session type not found.")
@@ -61,11 +64,13 @@ def book_slot(*, customer, slot_id: int, service_type_id: int) -> Appointment:
     if timedelta(minutes=service_type.duration_minutes) > (slot.ends_at - slot.starts_at):
         raise BookingError("This session type does not fit in the selected time.")
 
+    # 3- Hold slot temporarily
     slot.status = Slot.Status.HELD
     slot.service_type = service_type
     slot.hold_expires_at = now + timedelta(minutes=HOLD_MINUTES)
     slot.save(update_fields=["status", "service_type", "hold_expires_at", "updated_at"])
 
+    # 4- Create pending appointment
     appointment = Appointment.objects.create(
         slot=slot,
         customer=customer,
@@ -79,6 +84,7 @@ def book_slot(*, customer, slot_id: int, service_type_id: int) -> Appointment:
     )
     appointment_booked.send(sender=Appointment, appointment=appointment)
     return appointment
+
 
 
 @transaction.atomic

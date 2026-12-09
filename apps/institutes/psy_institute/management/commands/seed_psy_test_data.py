@@ -35,11 +35,8 @@ from apps.modules.booking.models import (
 )
 from apps.institutes.psy_institute.models import (
     ClinicalReport,
-    Coupon,
     FileAccessRequest,
     PatientProfile,
-    Product,
-    ProductCategory,
     SessionNote,
     PsyReviewContext,
     TherapistProfile,
@@ -1382,7 +1379,7 @@ class Command(BaseCommand):
             institute=psy,
             code="WELCOME10",
             defaults={
-                "kind": Coupon.Kind.PERCENT,
+                "kind": ShopCoupon.Kind.PERCENT,
                 "value": Decimal("10"),
                 "max_discount": Decimal("500000"),
                 "min_order_total": Decimal("1000000"),

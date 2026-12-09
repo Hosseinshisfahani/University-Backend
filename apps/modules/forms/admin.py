@@ -25,7 +25,6 @@ class ResponseForm(forms.ModelForm):
 
 @admin.register(Form)
 class FormAdmin(ModuleAdmin):
-    legacy_model = "psychometricform"
     list_display = ("title", "institute", "slug", "version", "is_published")
     list_filter = ("is_published",)
     prepopulated_fields = {"slug": ("title",)}
@@ -34,7 +33,6 @@ class FormAdmin(ModuleAdmin):
 
 @admin.register(Response)
 class ResponseAdmin(ModuleAdmin):
-    legacy_model = "psychometricresponse"
     form = ResponseForm
     list_display = ("id", "institute", "form", "respondent", "status", "submitted_at")
     list_filter = ("status",)

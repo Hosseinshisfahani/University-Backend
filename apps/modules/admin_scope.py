@@ -1,8 +1,6 @@
 """Django admin for institute-owned module models.
 
 Superusers see every institute. Other staff see institutes they administer.
-A legacy psychology model permission still grants the psychology institute,
-so existing staff grants keep working after the table moved.
 """
 
 from __future__ import annotations
@@ -12,13 +10,6 @@ from django.contrib import admin
 from django.core.exceptions import PermissionDenied
 
 from apps.kernel.tenancy.models import Institute, InstituteMembership, InstituteMembershipRole
-
-_LEGACY_APP = "psy_institute"
-_LEGACY_ACTIONS = ("view", "add", "change", "delete")
-
-
-def _has_model_perm(user, app_label: str, model_name: str, actions) -> bool:
-    return any(user.has_perm(f"{app_label}.{action}_{model_name}") for action in actions)
 
 
 def _admin_institute_ids(user) -> set[int]:
@@ -60,9 +51,8 @@ def _matching_institute_form(parent_names: tuple[str, ...]):
 
 
 class ModuleAdmin(admin.ModelAdmin):
-    """Register a shared-module model in place of a frozen psychology model."""
+    """Register a shared-module model with institute isolation."""
 
-    legacy_model = ""
     institute_path = "institute"
     institute_parents: tuple[str, ...] = ()
 
@@ -106,41 +96,20 @@ class ModuleAdmin(admin.ModelAdmin):
             raise PermissionDenied("This record is outside the institutes you administer.")
         super().save_model(request, obj, form, change)
 
-    def has_module_permission(self, request):
-        if super().has_module_permission(request):
-            return True
-        return self._legacy(request, _LEGACY_ACTIONS)
-
     def has_view_permission(self, request, obj=None):
         if not self._in_scope(request, obj):
             return False
-        if super().has_view_permission(request, obj):
-            return True
-        return self._legacy(request, ("view", "change"))
-
-    def has_add_permission(self, request):
-        if super().has_add_permission(request):
-            return True
-        return self._legacy(request, ("add",))
+        return super().has_view_permission(request, obj)
 
     def has_change_permission(self, request, obj=None):
         if not self._in_scope(request, obj):
             return False
-        if super().has_change_permission(request, obj):
-            return True
-        return self._legacy(request, ("change",))
+        return super().has_change_permission(request, obj)
 
     def has_delete_permission(self, request, obj=None):
         if not self._in_scope(request, obj):
             return False
-        if super().has_delete_permission(request, obj):
-            return True
-        return self._legacy(request, ("delete",))
-
-    def _legacy(self, request, actions) -> bool:
-        if not self.legacy_model:
-            return False
-        return _has_model_perm(request.user, _LEGACY_APP, self.legacy_model, actions)
+        return super().has_delete_permission(request, obj)
 
     def _scoped_ids(self, request):
         user = request.user
@@ -148,12 +117,7 @@ class ModuleAdmin(admin.ModelAdmin):
             return set()
         if user.is_superuser:
             return None
-        ids = _admin_institute_ids(user)
-        if self._legacy(request, _LEGACY_ACTIONS):
-            psy_id = Institute.objects.filter(slug="psy").values_list("pk", flat=True).first()
-            if psy_id is not None:
-                ids.add(psy_id)
-        return ids
+        return _admin_institute_ids(user)
 
     def _lookup(self) -> str:
         path = self.institute_path

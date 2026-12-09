@@ -24,16 +24,6 @@ COMMERCE_MODELS = (
     ("lms", "Enrollment"),
     ("booking", "AppointmentReview"),
     ("booking", "Appointment"),
-    ("psy_institute", "WorkshopSessionProgress"),
-    ("psy_institute", "WorkshopCertificate"),
-    ("psy_institute", "WorkshopEnrollment"),
-    ("psy_institute", "TherapistReview"),
-    ("psy_institute", "CartItem"),
-    ("psy_institute", "Cart"),
-    ("psy_institute", "OrderItem"),
-    ("psy_institute", "CouponRedemption"),
-    ("psy_institute", "Order"),
-    ("psy_institute", "Appointment"),
 )
 
 
@@ -162,59 +152,25 @@ def _delete_withdrawal_tickets() -> None:
     tickets.delete()
 
 
-def _quoted_table(app_label: str, model_name: str) -> str | None:
-    try:
-        model = apps.get_model(app_label, model_name)
-    except LookupError:
-        return None
-    table = model._meta.db_table
-    if table not in set(connection.introspection.table_names()):
-        return None
-    return connection.ops.quote_name(table)
-
-
 def _reset_slots() -> None:
     now = timezone.now()
     try:
         Slot = apps.get_model("booking", "Slot")
     except LookupError:
-        Slot = None
-    if Slot is not None:
-        Slot.objects.filter(status__in=["booked", "held"], starts_at__gte=now).update(
-            status="open",
-            hold_expires_at=None,
-        )
-        Slot.objects.filter(status__in=["booked", "held"], starts_at__lt=now).update(
-            status="blocked",
-            hold_expires_at=None,
-        )
-    # The psychology slot table is frozen. This maintenance reset writes it
-    # with SQL instead of the ORM.
-    quoted = _quoted_table("psy_institute", "AppointmentSlot")
-    if quoted is None:
         return
-    with connection.cursor() as cursor:
-        cursor.execute(
-            f"UPDATE {quoted} SET status = %s, hold_expires_at = NULL "
-            "WHERE status IN (%s, %s) AND starts_at >= %s",
-            ["open", "booked", "held", now],
-        )
-        cursor.execute(
-            f"UPDATE {quoted} SET status = %s, hold_expires_at = NULL "
-            "WHERE status IN (%s, %s) AND starts_at < %s",
-            ["blocked", "booked", "held", now],
-        )
+    Slot.objects.filter(status__in=["booked", "held"], starts_at__gte=now).update(
+        status="open",
+        hold_expires_at=None,
+    )
+    Slot.objects.filter(status__in=["booked", "held"], starts_at__lt=now).update(
+        status="blocked",
+        hold_expires_at=None,
+    )
 
 
 def _reset_coupon_counters() -> None:
     try:
         Coupon = apps.get_model("shop", "Coupon")
     except LookupError:
-        pass
-    else:
-        Coupon.objects.update(used_count=0)
-    quoted = _quoted_table("psy_institute", "Coupon")
-    if quoted is None:
         return
-    with connection.cursor() as cursor:
-        cursor.execute(f"UPDATE {quoted} SET used_count = 0")
+    Coupon.objects.update(used_count=0)

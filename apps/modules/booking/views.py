@@ -607,7 +607,8 @@ def _appointments_for(request, institute):
 class AppointmentListCreateView(InstituteScopedMixin, APIView):
     required_module = "booking"
     permission_classes = [IsAuthenticated]
-
+    
+    # Get Func 
     def get(self, request, institute_slug=None):
         qs = _appointments_for(request, self.institute)
         page_raw = request.query_params.get("page")
@@ -629,7 +630,9 @@ class AppointmentListCreateView(InstituteScopedMixin, APIView):
             }
         )
 
+    # Post Func
     def post(self, request, institute_slug=None):
+        # 1-role
         ser = BookAppointmentSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         is_admin = IsBookingAdmin().has_permission(request, self)
@@ -640,6 +643,7 @@ class AppointmentListCreateView(InstituteScopedMixin, APIView):
             if not IsCustomer().has_permission(request, self) and not is_admin:
                 return _detail("Membership required.", 403)
             customer = request.user
+        # 2-payment and slot 
         payment = ser.validated_data.get("payment")
         try:
             if payment and is_admin:
@@ -659,6 +663,7 @@ class AppointmentListCreateView(InstituteScopedMixin, APIView):
             return _detail("Slot not found.", 404)
         except BookingError as exc:
             return _detail(exc)
+        # 3-eager-load for response   
         appointment = Appointment.objects.select_related(
             "customer", "provider", "service_type", "provider__therapist_profile", "customer__patient_profile"
         ).get(pk=appointment.pk)
