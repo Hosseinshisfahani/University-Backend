@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.core import signing
 
 from .checkout import CheckoutNotFulfillable, handler_for
 from .models import LedgerEntry, Payment, PaymentEvent, Wallet, WithdrawalRequest
@@ -419,13 +420,30 @@ def _payment_result(payment: Payment, *, sandbox: bool | None = None) -> dict:
 
     if sandbox is None:
         sandbox = vandar_gateway.is_sandbox()
+
+    if sandbox:
+        redirect_url = vandar_gateway.build_redirect_url(
+            payment.provider_ref
+        )
+    else:
+        origin = settings.PAYMENT_ENTRY_ORIGIN.rstrip("/")
+
+        if not origin:
+            raise FinanceError("Payment entry origin is not configured.")
+
+        ticket = signing.dumps(
+            str(payment.public_id),
+            salt="finance.payment.entry",
+        )
+
+        redirect_url = f"{origin}/pay/{ticket}/"
+
     return {
         "payment": payment,
-        "redirect_url": vandar_gateway.build_redirect_url(payment.provider_ref),
+        "redirect_url": redirect_url,
         "provider_ref": payment.provider_ref,
         "sandbox": sandbox,
     }
-
 
 def _issue_token(payment: Payment) -> dict:
     from . import vandar_gateway

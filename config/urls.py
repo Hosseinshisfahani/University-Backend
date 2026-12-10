@@ -12,7 +12,7 @@ from django.http import Http404
 from django.urls import include, path, re_path
 from django.views.static import serve
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
-
+from apps.kernel.finance.views import PaymentEntryView
 
 def guarded_media(request, path, document_root=None, **kwargs):
     """Paid files and certificates are downloaded through authenticated actions."""
@@ -65,6 +65,7 @@ api_v1_patterns = [
 urlpatterns = [
     path("django-admin/", admin.site.urls),
     path("api/v1/", include(api_v1_patterns)),
+    path("pay/<str:ticket>/", PaymentEntryView.as_view(), name="payment-entry"),
 ]
 
 

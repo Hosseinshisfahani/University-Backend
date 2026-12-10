@@ -266,6 +266,10 @@ VANDAR_TRANSACTION_URL = env(
     default="https://ipg.vandar.io/api/v4/transaction",
 )
 
+PAYMENT_ENTRY_ORIGIN = env(
+    "PAYMENT_ENTRY_ORIGIN",
+    default="",
+)
 
 # ---------------------------------------------------------------------------
 # SMS (SSMSS REST)

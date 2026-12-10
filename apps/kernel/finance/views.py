@@ -20,6 +20,17 @@ from .serializers import (
     WithdrawalSerializer,
 )
 
+from django.core import signing
+from django.http import Http404
+from django.shortcuts import render
+from django.views import View
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
+from urllib.parse import urlparse
+from uuid import UUID
+
+from . import vandar_gateway
+
 
 class IsPlatformFinance(BasePermission):
     """Platform ledger authority. Generic is_staff is not enough."""
@@ -230,6 +241,47 @@ class VandarInitiateView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+
+@method_decorator(never_cache, name="dispatch")
+class PaymentEntryView(View):
+
+    def get(self, request, ticket):
+        origin = urlparse(settings.PAYMENT_ENTRY_ORIGIN)
+
+        if request.get_host() != origin.netloc:
+            raise Http404()
+
+        try:
+            public_id = UUID(signing.loads(
+                ticket,
+                salt="finance.payment.entry",
+                max_age=600,
+            ))
+        except (signing.BadSignature, ValueError, TypeError):
+            raise Http404("Invalid payment link.")
+
+        payment = Payment.objects.filter(
+            public_id=public_id,
+            provider=Payment.Provider.VANDAR,
+            status=Payment.Status.PENDING,
+        ).exclude(provider_ref="").first()
+
+        if payment is None:
+            raise Http404("Payment is unavailable.")
+
+        response = render(
+            request,
+            "finance/payment_entry.html",
+            {
+                "amount": payment.amount,
+                "gateway_url": vandar_gateway.build_redirect_url(
+                    payment.provider_ref
+                ),
+            },
+        )
+
+        response["Referrer-Policy"] = "origin"
+        return response
 
 
 class VandarCallbackView(APIView):
